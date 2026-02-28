@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>24 Game Arcade</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: radial-gradient(circle at top, #1b3c88, #071a3a);
+    color: white;
+    text-align: center;
+    overflow-x: hidden;
+}
+
+/* Animated glowing stars background */
+body::before {
+    content: "";
+    position: fixed;
+    width: 200%;
+    height: 200%;
+    background-image: radial-gradient(white 2px, transparent 2px);
+    background-size: 60px 60px;
+    opacity: 0.08;
+    animation: moveStars 60s linear infinite;
+}
+
+@keyframes moveStars {
+    from { transform: translate(0,0); }
+    to { transform: translate(-500px,-500px); }
+}
+
+.header {
+    font-size: 42px;
+    padding: 20px;
+    text-shadow: 0 0 15px cyan;
+}
+
+.container {
+    background: rgba(255,255,255,0.08);
+    width: 800px;
+    margin: 20px auto;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 0 30px black;
+    position: relative;
+}
+
+/* Difficulty */
+.difficulty {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    font-size: 28px;
+    letter-spacing: 8px;
+}
+
+/* CARD */
+.card {
+    width: 320px;
+    height: 320px;
+    background: gold;
+    border-radius: 50%;
+    margin: 20px auto;
+    position: relative;
+    box-shadow: 0 0 25px orange;
+}
+
+/* Permanent red striped X */
+.card::before,
+.card::after {
+    content: "";
+    position: absolute;
+    width: 85%;
+    height: 18px;
+    top: 50%;
+    left: 50%;
+    transform-origin: center;
+    background: repeating-linear-gradient(
+        45deg,
+        red,
+        red 8px,
+        #ff9999 8px,
+        #ff9999 16px
+    );
+}
+
+.card::before {
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.card::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* Number positions */
+.num {
+    position: absolute;
+    font-size: 44px;
+    font-weight: bold;
+    color: black;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.num:hover {
+    transform: scale(1.2);
+}
+
+.num.used {
+    opacity: 0.4;
+}
+
+.top { top: 25px; left: 50%; transform: translateX(-50%); }
+.right { right: 25px; top: 50%; transform: translateY(-50%); }
+.bottom { bottom: 25px; left: 50%; transform: translateX(-50%); }
+.left { left: 25px; top: 50%; transform: translateY(-50%); }
+
+/* Display */
+.display {
+    background: black;
+    color: #00ff99;
+    font-size: 34px;
+    padding: 15px;
+    margin: 25px 0;
+    border-radius: 10px;
+    text-align: right;
+    box-shadow: inset 0 0 15px #00ff99;
+}
+
+/* Operator buttons */
+button {
+    padding: 10px 16px;
+    margin: 8px;
+    font-size: 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #ff4b5c;
+    color: white;
+    box-shadow: 0 4px #a00020;
+}
+
+button:hover {
+    background: #ff1e38;
+}
+
+.controls button {
+    background: #00c853;
+    box-shadow: 0 4px #007e33;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+    font-size: 20px;
+}
+
+/* Extra glowing border decoration */
+.container::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 25px;
+    background: linear-gradient(45deg, red, orange, yellow, green, cyan, blue, violet);
+    z-index: -1;
+    filter: blur(20px);
+    opacity: 0.3;
+}
+</style>
+</head>
+<body>
+
+<div class="header">24 GAME</div>
+
+<div class="container">
+
+<div class="difficulty" id="difficulty"></div>
+
+<div id="cardArea"></div>
+
+<div class="display" id="display">0</div>
+
+<div>
+<button onclick="addOp('+')">+</button>
+<button onclick="addOp('-')">-</button>
+<button onclick="addOp('*')">*</button>
+<button onclick="addOp('/')">/</button>
+<button onclick="calculate()">=</button>
+</div>
+
+<div class="controls">
+<button onclick="newCard()">New Card</button>
+<button onclick="clearAll()">Clear</button>
+</div>
+
+<div id="message"></div>
+
+</div>
+
+<script>
+let deck = [];
+let expression = "";
+let usedCount = 0;
+let currentNumbers = [];
+
+function buildDeck() {
+    deck = [];
+    for (let i = 0; i < 50; i++) {
+        deck.push({nums: randomNums(), diff: "•"});
+        deck.push({nums: randomNums(), diff: "••"});
+        deck.push({nums: randomNums(), diff: "•••"});
+    }
+}
+
+function randomNums() {
+    return [rand(), rand(), rand(), rand()];
+}
+
+function rand() {
+    return Math.floor(Math.random()*9)+1;
+}
+
+function newCard() {
+    expression = "";
+    usedCount = 0;
+    document.getElementById("display").innerText = "0";
+    document.getElementById("message").innerText = "";
+
+    if (deck.length === 0) buildDeck();
+
+    let index = Math.floor(Math.random()*deck.length);
+    let card = deck.splice(index,1)[0];
+
+    currentNumbers = card.nums;
+    document.getElementById("difficulty").innerText = card.diff;
+
+    drawCard();
+}
+
+function drawCard() {
+    let area = document.getElementById("cardArea");
+    area.innerHTML = "";
+
+    let card = document.createElement("div");
+    card.className = "card";
+
+    let positions = ["top","right","bottom","left"];
+
+    for (let i=0;i<4;i++) {
+        let n = document.createElement("div");
+        n.className = "num " + positions[i];
+        n.innerText = currentNumbers[i];
+        n.onclick = function() {
+            if (!n.classList.contains("used")) {
+                expression += currentNumbers[i];
+                n.classList.add("used");
+                usedCount++;
+                document.getElementById("display").innerText = expression;
+            }
+        };
+        card.appendChild(n);
+    }
+
+    area.appendChild(card);
+}
+
+function addOp(op) {
+    if (expression.length > 0) {
+        expression += op;
+        document.getElementById("display").innerText = expression;
+    }
+}
+
+function calculate() {
+    try {
+        let result = eval(expression);
+        expression = result.toString();
+        document.getElementById("display").innerText = expression;
+
+        if (result == 24 && usedCount === 4) {
+            document.getElementById("message").innerText = "YOU MADE 24!";
+        }
+    } catch {
+        document.getElementById("message").innerText = "Invalid expression";
+    }
+}
+
+function clearAll() {
+    expression = "";
+    usedCount = 0;
+    document.getElementById("display").innerText = "0";
+    document.getElementById("message").innerText = "";
+    drawCard();
+}
+
+document.addEventListener("keydown", function(e){
+    if(e.key==="Enter") calculate();
+});
+
+buildDeck();
+newCard();
+</script>
+
+</body>
+</html>
